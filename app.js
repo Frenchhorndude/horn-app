@@ -1,8 +1,10 @@
 import { t, setLanguage, getLanguage, applyTranslations, detectLanguage } from './i18n.js';
 import { Metronome, METERS, LEVEL, clampBpm, tempoName } from './metronome.js';
 import { initTunerUI } from './tuner-ui.js';
+import { initChatUI } from './chat-ui.js';
+import { CLAUDE_MODELS, GEMINI_DEFAULT_MODEL, listGeminiModels } from './chat.js';
 
-const APP_VERSION = '0.2.1';
+const APP_VERSION = '0.3.0';
 const STORE_KEY = 'hornapp.settings.v1';
 const PRESET_KEY = 'hornapp.presets.v1';
 
@@ -45,6 +47,13 @@ function persist() {
 }
 
 const tunerUI = initTunerUI({ settings, persist, t, getLanguage, onActiveChange: () => updateWakeLock() });
+const chatUI = initChatUI({ settings, persist, t, getLanguage, openSettings, setMetronomeBpm });
+
+function setMetronomeBpm(bpm) {
+  showView('metronome');
+  setBpm(bpm);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
 
 // ---------- Allgemein ----------
 function toast(msg) {
@@ -70,6 +79,8 @@ function applyLanguage() {
   renderPresets();
   updateStatus();
   tunerUI.refreshLanguage();
+  chatUI.refresh();
+  fillModelSelects();
 }
 
 // ---------- Navigation ----------
@@ -381,12 +392,67 @@ function syncMetronomeControls() {
 
 // ---------- Einstellungen ----------
 const dlg = $('#dlg-settings');
-$('#btn-settings').addEventListener('click', () => {
+const chatCfg = () => settings.chat;
+
+function fillModelSelects() {
+  const cs = $('#set-claude-model');
+  cs.innerHTML = '';
+  CLAUDE_MODELS.forEach((m) => cs.add(new Option(m.label, m.id)));
+  cs.value = chatCfg().claudeModel;
+
+  const gs = $('#set-gemini-model');
+  gs.innerHTML = '';
+  const ids = new Set([GEMINI_DEFAULT_MODEL, ...(chatCfg().geminiModels || []), chatCfg().geminiModel]);
+  ids.forEach((id) => id && gs.add(new Option(id === GEMINI_DEFAULT_MODEL ? `${id} (auto)` : id, id)));
+  gs.value = chatCfg().geminiModel || GEMINI_DEFAULT_MODEL;
+}
+
+function updateProviderFields() {
+  const gem = chatCfg().provider === 'gemini';
+  $('#gemini-fields').hidden = !gem;
+  $('#claude-fields').hidden = gem;
+}
+
+function openSettings() {
   $('#set-lang').value = getLanguage();
   $('#set-theme').value = settings.theme;
   $('#set-flash').checked = settings.flash;
-  dlg.showModal();
+  $('#set-provider').value = chatCfg().provider;
+  $('#set-claude-key').value = chatCfg().claudeKey;
+  $('#set-gemini-key').value = chatCfg().geminiKey;
+  $('#set-profile').value = chatCfg().profile;
+  fillModelSelects();
+  updateProviderFields();
+  if (!dlg.open) dlg.showModal();
+}
+$('#btn-settings').addEventListener('click', openSettings);
+dlg.addEventListener('close', () => chatUI.refresh());
+
+$('#set-provider').addEventListener('change', (e) => { chatCfg().provider = e.target.value; persist(); updateProviderFields(); });
+$('#set-claude-key').addEventListener('change', (e) => { chatCfg().claudeKey = e.target.value.trim(); persist(); });
+$('#set-gemini-key').addEventListener('change', (e) => { chatCfg().geminiKey = e.target.value.trim(); persist(); });
+$('#set-claude-model').addEventListener('change', (e) => { chatCfg().claudeModel = e.target.value; persist(); });
+$('#set-gemini-model').addEventListener('change', (e) => { chatCfg().geminiModel = e.target.value; persist(); });
+$('#set-profile').addEventListener('change', (e) => { chatCfg().profile = e.target.value.trim(); persist(); });
+document.querySelectorAll('.key-toggle').forEach((b) => b.addEventListener('click', () => {
+  const inp = document.getElementById(b.dataset.for);
+  const show = inp.type === 'password';
+  inp.type = show ? 'text' : 'password';
+  b.textContent = show ? t('hide') : t('show');
+}));
+$('#btn-gemini-models').addEventListener('click', async () => {
+  chatCfg().geminiKey = $('#set-gemini-key').value.trim();
+  persist();
+  try {
+    chatCfg().geminiModels = await listGeminiModels(chatCfg().geminiKey);
+    persist();
+    fillModelSelects();
+    toast(t('modelsLoaded'));
+  } catch {
+    toast(t('modelsFailed'));
+  }
 });
+$('#btn-clear-chat').addEventListener('click', () => { chatUI.clearHistory(); toast(t('chatCleared')); });
 $('#set-lang').addEventListener('change', (e) => { settings.lang = e.target.value; persist(); applyLanguage(); });
 $('#set-theme').addEventListener('change', (e) => { settings.theme = e.target.value; persist(); applyTheme(); });
 $('#set-flash').addEventListener('change', (e) => { settings.flash = e.target.checked; persist(); });
@@ -394,7 +460,10 @@ matchMedia('(prefers-color-scheme: light)').addEventListener('change', applyThem
 
 $('#btn-export').addEventListener('click', () => {
   persist();
-  const data = { app: 'horn-app', version: APP_VERSION, settings, presets };
+  // API-Schlüssel werden bewusst NICHT exportiert
+  const safe = JSON.parse(JSON.stringify(settings));
+  if (safe.chat) { delete safe.chat.claudeKey; delete safe.chat.geminiKey; }
+  const data = { app: 'horn-app', version: APP_VERSION, settings: safe, presets };
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -409,13 +478,16 @@ $('#file-import').addEventListener('change', async (e) => {
   try {
     const data = JSON.parse(await file.text());
     if (data.app !== 'horn-app' || !data.settings) throw new Error('format');
+    const keys = { claudeKey: settings.chat?.claudeKey || '', geminiKey: settings.chat?.geminiKey || '' };
     Object.keys(settings).forEach((k) => delete settings[k]);
     Object.assign(settings, defaults, data.settings);
+    settings.chat = { ...(settings.chat || {}), ...keys };
     presets = Array.isArray(data.presets) ? data.presets : [];
     saveJson(PRESET_KEY, presets);
     if (settings.metronome) applyMetronomeConfig(settings.metronome);
     persist();
     tunerUI.reload();
+    chatUI.refresh();
     applyTheme();
     applyLanguage();
     toast(t('importDone'));

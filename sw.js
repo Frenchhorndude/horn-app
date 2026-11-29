@@ -1,6 +1,6 @@
 // Service Worker: macht die App offline nutzbar.
 // Bei jeder neuen Version die Nummer erhöhen, damit das Handy die neuen Dateien lädt.
-const CACHE = 'horn-app-v0.2.1';
+const CACHE = 'horn-app-v0.3.0';
 const FILES = [
   './',
   './index.html',
@@ -10,6 +10,8 @@ const FILES = [
   './metronome.js',
   './tuner.js',
   './tuner-ui.js',
+  './chat.js',
+  './chat-ui.js',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png',

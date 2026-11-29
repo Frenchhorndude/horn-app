@@ -22,10 +22,18 @@
   </header>
 
   <main>
-    <!-- Hilfe (Schritt 3) -->
-    <section id="view-help" class="view" hidden>
-      <div class="placeholder">
-        <p data-i18n="comingHelp"></p>
+    <!-- Hilfe-Chat -->
+    <section id="view-help" class="view chat-view" hidden>
+      <div class="chat-head">
+        <span id="chat-provider" class="pill"></span>
+        <button id="chat-new" type="button" class="btn secondary small" data-i18n="newChat"></button>
+      </div>
+      <div id="chat-list" class="chat-list" aria-live="polite"></div>
+      <div class="chat-input-bar">
+        <div class="chat-input-inner">
+          <textarea id="chat-input" rows="1" maxlength="2000" data-i18n-placeholder="chatPlaceholder"></textarea>
+          <button id="chat-send" type="button" class="send-btn" aria-label="Senden"></button>
+        </div>
       </div>
     </section>
 
@@ -121,8 +129,9 @@
       <details class="panel">
         <summary data-i18n="presets"></summary>
         <div class="preset-new">
-          <input id="preset-name" type="text" maxlength="40" data-i18n-placeholder="presetName">
-          <button id="btn-preset-save" class="btn secondary small" data-i18n="presetSave"></button>
+          <label for="preset-name"><span data-i18n="presetName"></span></label>
+          <input id="preset-name" type="text" maxlength="40" data-i18n-placeholder="presetPlaceholder">
+          <button id="btn-preset-save" class="btn primary small" data-i18n="presetSave"></button>
         </div>
         <ul id="preset-list" class="preset-list"></ul>
       </details>
@@ -234,12 +243,48 @@
           <option value="dark" data-i18n="themeDark"></option>
         </select>
       </label>
+      <h3 data-i18n="chatSettings"></h3>
+      <label><span data-i18n="provider"></span>
+        <select id="set-provider">
+          <option value="claude">Claude (Anthropic)</option>
+          <option value="gemini">Gemini (Google)</option>
+        </select>
+      </label>
+      <div id="claude-fields" class="sub-fields">
+        <label><span data-i18n="claudeKey"></span>
+          <div class="key-row">
+            <input id="set-claude-key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…">
+            <button type="button" class="btn secondary small key-toggle" data-for="set-claude-key" data-i18n="show"></button>
+          </div>
+        </label>
+        <label><span data-i18n="model"></span><select id="set-claude-model"></select></label>
+        <p class="hint small left" data-i18n="claudeKeyHint"></p>
+      </div>
+      <div id="gemini-fields" class="sub-fields">
+        <label><span data-i18n="geminiKey"></span>
+          <div class="key-row">
+            <input id="set-gemini-key" type="password" autocomplete="off" spellcheck="false" placeholder="AIza…">
+            <button type="button" class="btn secondary small key-toggle" data-for="set-gemini-key" data-i18n="show"></button>
+          </div>
+        </label>
+        <label><span data-i18n="model"></span>
+          <div class="key-row">
+            <select id="set-gemini-model"></select>
+            <button type="button" id="btn-gemini-models" class="btn secondary small" data-i18n="loadModels"></button>
+          </div>
+        </label>
+        <p class="hint small left" data-i18n="geminiKeyHint"></p>
+      </div>
+      <label><span data-i18n="profile"></span>
+        <textarea id="set-profile" rows="3" maxlength="600" data-i18n-placeholder="profilePlaceholder"></textarea>
+      </label>
       <h3 data-i18n="metronomeDefaults"></h3>
       <label class="check"><input id="set-flash" type="checkbox"> <span data-i18n="flash"></span></label>
       <h3 data-i18n="data"></h3>
       <div class="row">
         <button type="button" id="btn-export" class="btn secondary small" data-i18n="exportSettings"></button>
         <button type="button" id="btn-import" class="btn secondary small" data-i18n="importSettings"></button>
+        <button type="button" id="btn-clear-chat" class="btn secondary small" data-i18n="clearChat"></button>
         <input id="file-import" type="file" accept="application/json,.json" hidden>
       </div>
       <p class="hint small" data-i18n="installHint"></p>
