@@ -221,3 +221,58 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.55); }
   font-size: 0.9rem; opacity: 0; transition: opacity 200ms; pointer-events: none; max-width: 90vw; z-index: 20;
 }
 #toast.show { opacity: 1; }
+
+/* ---------- Stimmgerät ---------- */
+.tuner-start { text-align: center; margin: 18vh auto 24px; max-width: 420px; }
+.tuner-start p { color: var(--muted); }
+.tuner-start .btn { width: 100%; margin-top: 12px; }
+.tuner-error { color: var(--danger) !important; font-size: 0.92rem; text-align: left; }
+
+.tuner-head { display: flex; justify-content: center; gap: 8px; margin-top: 8px; }
+.pill { background: var(--surface-2); border-radius: 999px; padding: 4px 12px; font-size: 0.85rem; color: var(--muted); }
+
+.tuner-note {
+  text-align: center; font-size: 6rem; font-weight: 750; line-height: 1.1; margin: 10px 0 6px;
+  font-variant-numeric: tabular-nums; transition: color 120ms, opacity 200ms;
+}
+.tuner-note .oct { font-size: 2.4rem; font-weight: 600; margin-left: 4px; color: var(--muted); }
+.tuner-note.good { color: var(--ok); }
+.tuner-note.near { color: var(--accent); }
+.tuner-note.off { color: var(--danger); }
+.tuner-note.idle { opacity: 0.35; }
+
+.gauge {
+  position: relative; height: 72px; margin: 6px 4px 4px;
+  background: var(--surface); border-radius: var(--radius); overflow: visible;
+}
+.gauge-zone { position: absolute; top: 0; bottom: 0; background: var(--ok); opacity: 0.22; }
+.gauge-center { position: absolute; left: 50%; top: 6px; bottom: 22px; width: 2px; background: var(--muted); transform: translateX(-1px); }
+.gauge-ticks span {
+  position: absolute; bottom: 4px; transform: translateX(-50%); font-size: 0.72rem; color: var(--muted);
+}
+.gauge-ticks span:first-child { transform: none; }
+.gauge-ticks span:last-child { transform: translateX(-100%); }
+.gauge-marker {
+  position: absolute; top: 4px; bottom: 20px; width: 6px; border-radius: 3px; left: 50%;
+  transform: translateX(-3px); background: var(--muted); transition: left 70ms linear, background 120ms; opacity: 0;
+}
+.gauge-marker.show { opacity: 1; }
+.gauge-marker.good { background: var(--ok); }
+.gauge-marker.near { background: var(--accent); }
+.gauge-marker.off { background: var(--danger); }
+
+.tuner-readout { text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; margin: 6px 0 10px; font-size: 1.05rem; }
+#tn-cents { font-weight: 700; color: var(--text); }
+
+.partial-hint {
+  background: var(--surface); border-left: 4px solid var(--accent); border-radius: 8px;
+  padding: 10px 12px; font-size: 0.88rem; margin: 0 0 12px;
+}
+
+.history-wrap { background: var(--surface); border-radius: var(--radius); padding: 8px 10px 10px; margin-bottom: 12px; }
+.history-label { font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
+#tn-history { width: 100%; height: 120px; display: block; }
+
+.stepper { display: grid; grid-template-columns: 56px 1fr 56px; gap: 8px; margin-bottom: 12px; }
+.stepper input { text-align: center; font-size: 1.2rem; font-weight: 650; }
+.wide-btn { width: 100%; margin-bottom: 12px; }

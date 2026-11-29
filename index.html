@@ -127,11 +127,88 @@
       <p class="hint small" data-i18n="backgroundHint"></p>
     </section>
 
-    <!-- Stimmgerät (Schritt 2) -->
+    <!-- Stimmgerät -->
     <section id="view-tuner" class="view" hidden>
-      <div class="placeholder">
-        <p data-i18n="comingTuner"></p>
+      <div id="tuner-start" class="tuner-start">
+        <p data-i18n="micExplain"></p>
+        <button id="btn-tuner-start" class="btn primary" data-i18n="tunerStart"></button>
+        <p id="tuner-error" class="tuner-error" hidden></p>
       </div>
+
+      <div id="tuner-main" hidden>
+        <div class="tuner-head">
+          <span id="tn-notation" class="pill"></span>
+          <span id="tn-a4" class="pill"></span>
+        </div>
+        <div id="tn-note" class="tuner-note idle"><span id="tn-name">–</span><span id="tn-oct" class="oct"></span></div>
+        <div class="gauge" aria-hidden="true">
+          <div id="tn-zone" class="gauge-zone"></div>
+          <div class="gauge-ticks">
+            <span style="left:0%">−50</span><span style="left:25%">−25</span><span style="left:50%">0</span><span style="left:75%">+25</span><span style="left:100%">+50</span>
+          </div>
+          <div class="gauge-center"></div>
+          <div id="tn-marker" class="gauge-marker"></div>
+        </div>
+        <div class="tuner-readout"><span id="tn-cents">±0</span> <span data-i18n="cent"></span> · <span id="tn-freq">–</span> Hz</div>
+        <p id="tn-hint" class="partial-hint" hidden></p>
+        <div class="history-wrap">
+          <div class="history-label" data-i18n="history"></div>
+          <canvas id="tn-history" height="120"></canvas>
+        </div>
+      </div>
+
+      <details class="panel" id="panel-drone">
+        <summary data-i18n="drone"></summary>
+        <div class="grid">
+          <label><span data-i18n="droneNote"></span><select id="dr-note"></select></label>
+          <label><span data-i18n="droneOctave"></span>
+            <select id="dr-oct"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select>
+          </label>
+          <label><span data-i18n="droneWave"></span>
+            <select id="dr-wave"><option value="sine" data-i18n="waveSine"></option><option value="organ" data-i18n="waveOrgan"></option></select>
+          </label>
+          <label><span data-i18n="volume"></span><input id="dr-vol" class="slider" type="range" min="0" max="100" value="50"></label>
+        </div>
+        <p class="hint small" id="dr-info"></p>
+        <button id="btn-drone" class="btn secondary small wide-btn" data-i18n="dronePlay"></button>
+      </details>
+
+      <details class="panel">
+        <summary data-i18n="tunerSettings"></summary>
+        <label><span data-i18n="a4"></span>
+          <div class="stepper">
+            <button type="button" class="step" id="a4-minus">−</button>
+            <input id="a4" type="number" inputmode="numeric" min="415" max="466">
+            <button type="button" class="step" id="a4-plus">+</button>
+          </div>
+        </label>
+        <div class="grid">
+          <label><span data-i18n="notation"></span>
+            <select id="tn-set-notation">
+              <option value="F" data-i18n="notationF"></option>
+              <option value="Bb" data-i18n="notationBb"></option>
+              <option value="C" data-i18n="notationC"></option>
+            </select>
+          </label>
+          <label><span data-i18n="accidentals"></span>
+            <select id="tn-set-acc"><option value="flat">♭</option><option value="sharp">♯</option></select>
+          </label>
+          <label><span data-i18n="tolerance"></span>
+            <select id="tn-set-tol"><option value="3">±3</option><option value="5">±5</option><option value="10">±10</option></select>
+          </label>
+          <label><span data-i18n="smoothing"></span>
+            <select id="tn-set-smooth">
+              <option value="low" data-i18n="smoothLow"></option>
+              <option value="mid" data-i18n="smoothMid"></option>
+              <option value="high" data-i18n="smoothHigh"></option>
+            </select>
+          </label>
+          <label class="wide"><span data-i18n="noiseThreshold"></span>
+            <input id="tn-set-noise" class="slider" type="range" min="1" max="100" value="20">
+          </label>
+        </div>
+        <label class="check"><input id="tn-set-hints" type="checkbox"> <span data-i18n="partialHints"></span></label>
+      </details>
     </section>
   </main>
 

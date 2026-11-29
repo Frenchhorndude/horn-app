@@ -1,7 +1,8 @@
 import { t, setLanguage, getLanguage, applyTranslations, detectLanguage } from './i18n.js';
 import { Metronome, METERS, LEVEL, clampBpm, tempoName } from './metronome.js';
+import { initTunerUI } from './tuner-ui.js';
 
-const APP_VERSION = '0.1.0';
+const APP_VERSION = '0.2.0';
 const STORE_KEY = 'hornapp.settings.v1';
 const PRESET_KEY = 'hornapp.presets.v1';
 
@@ -28,7 +29,7 @@ const defaults = {
   timerStopMin: 0,
   metronome: null,
 };
-let settings = { ...defaults, ...loadJson(STORE_KEY, {}) };
+const settings = { ...defaults, ...loadJson(STORE_KEY, {}) };
 let presets = loadJson(PRESET_KEY, []);
 
 const metro = new Metronome();
@@ -42,6 +43,8 @@ function persist() {
   settings.metronome = JSON.parse(JSON.stringify(metro.config));
   saveJson(STORE_KEY, settings);
 }
+
+const tunerUI = initTunerUI({ settings, persist, t, getLanguage, onActiveChange: () => updateWakeLock() });
 
 // ---------- Allgemein ----------
 function toast(msg) {
@@ -66,14 +69,17 @@ function applyLanguage() {
   updateStartButton();
   renderPresets();
   updateStatus();
+  tunerUI.refreshLanguage();
 }
 
 // ---------- Navigation ----------
 function showView(name) {
+  if (name !== 'tuner') tunerUI.hide();
   settings.view = name;
   document.querySelectorAll('.view').forEach((v) => { v.hidden = v.id !== `view-${name}`; });
   document.querySelectorAll('.tabbar button').forEach((b) => b.classList.toggle('active', b.dataset.view === name));
   persist();
+  if (name === 'tuner') tunerUI.show();
 }
 document.querySelectorAll('.tabbar button').forEach((b) => b.addEventListener('click', () => showView(b.dataset.view)));
 
@@ -186,8 +192,12 @@ function releaseWakeLock() {
   wakeLock?.release().catch(() => {});
   wakeLock = null;
 }
+function updateWakeLock() {
+  if (metro.running || tunerUI.isActive()) requestWakeLock();
+  else releaseWakeLock();
+}
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && metro.running) requestWakeLock();
+  if (document.visibilityState === 'visible') updateWakeLock();
 });
 
 // ---------- Start / Stopp ----------
@@ -195,7 +205,7 @@ async function startMetronome() {
   await metro.start();
   lastVisual = null;
   updateStartButton();
-  requestWakeLock();
+  updateWakeLock();
 }
 function stopMetronome() {
   metro.stop();
@@ -203,7 +213,7 @@ function stopMetronome() {
   lastVisual = null;
   updateStartButton();
   updateStatus();
-  releaseWakeLock();
+  updateWakeLock();
 }
 
 $('#btn-start').addEventListener('click', () => (metro.running ? stopMetronome() : startMetronome()));
@@ -387,11 +397,13 @@ $('#file-import').addEventListener('change', async (e) => {
   try {
     const data = JSON.parse(await file.text());
     if (data.app !== 'horn-app' || !data.settings) throw new Error('format');
-    settings = { ...defaults, ...data.settings };
+    Object.keys(settings).forEach((k) => delete settings[k]);
+    Object.assign(settings, defaults, data.settings);
     presets = Array.isArray(data.presets) ? data.presets : [];
     saveJson(PRESET_KEY, presets);
     if (settings.metronome) applyMetronomeConfig(settings.metronome);
     persist();
+    tunerUI.reload();
     applyTheme();
     applyLanguage();
     toast(t('importDone'));
