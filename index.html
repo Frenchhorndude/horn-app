@@ -41,7 +41,7 @@
     <section id="view-metronome" class="view">
       <div class="beats-row">
         <div id="beats" class="beats" aria-live="off"></div>
-        <button id="btn-info" class="info-btn" type="button" aria-expanded="false" data-i18n-aria="info" aria-label="Info">i</button>
+        <button id="btn-info" class="info-btn" type="button" data-target="accent-hint" aria-expanded="false" data-i18n-aria="info" aria-label="Info">i</button>
       </div>
       <p id="accent-hint" class="info-pop" data-i18n="accentHint" hidden></p>
 
@@ -97,7 +97,8 @@
       </div>
 
       <details class="panel">
-        <summary data-i18n="practice"></summary>
+        <summary><span data-i18n="practice"></span><button type="button" class="info-btn inline" data-target="practice-info" aria-expanded="false" data-i18n-aria="info" aria-label="Info">i</button></summary>
+        <p id="practice-info" class="info-pop left" data-i18n="practiceInfo" hidden></p>
 
         <fieldset>
           <label class="check"><input id="chk-trainer" type="checkbox"> <span data-i18n="trainer"></span></label>
@@ -127,7 +128,8 @@
       </details>
 
       <details class="panel">
-        <summary data-i18n="presets"></summary>
+        <summary><span data-i18n="presets"></span><button type="button" class="info-btn inline" data-target="presets-info" aria-expanded="false" data-i18n-aria="info" aria-label="Info">i</button></summary>
+        <p id="presets-info" class="info-pop left" data-i18n="presetsInfo" hidden></p>
         <div class="preset-new">
           <label for="preset-name"><span data-i18n="presetName"></span></label>
           <input id="preset-name" type="text" maxlength="40" data-i18n-placeholder="presetPlaceholder">
@@ -263,7 +265,7 @@
       <div id="gemini-fields" class="sub-fields">
         <label><span data-i18n="geminiKey"></span>
           <div class="key-row">
-            <input id="set-gemini-key" type="password" autocomplete="off" spellcheck="false" placeholder="AIza…">
+            <input id="set-gemini-key" type="password" autocomplete="off" spellcheck="false" placeholder="AQ.… / AIza…">
             <button type="button" class="btn secondary small key-toggle" data-for="set-gemini-key" data-i18n="show"></button>
           </div>
         </label>
@@ -289,7 +291,10 @@
       </div>
       <p class="hint small" data-i18n="installHint"></p>
       <p class="hint small"><span data-i18n="version"></span> <span id="app-version"></span></p>
-      <button class="btn primary" value="close" data-i18n="close"></button>
+      <div class="dialog-actions">
+        <button class="btn secondary" value="cancel" data-i18n="cancel"></button>
+        <button class="btn primary" value="save" data-i18n="save"></button>
+      </div>
     </form>
   </dialog>
 

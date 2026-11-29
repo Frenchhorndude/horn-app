@@ -4,7 +4,7 @@ import { initTunerUI } from './tuner-ui.js';
 import { initChatUI } from './chat-ui.js';
 import { CLAUDE_MODELS, GEMINI_DEFAULT_MODEL, listGeminiModels } from './chat.js';
 
-const APP_VERSION = '0.3.2';
+const APP_VERSION = '0.4.0';
 const STORE_KEY = 'hornapp.settings.v1';
 const PRESET_KEY = 'hornapp.presets.v1';
 
@@ -229,16 +229,28 @@ function stopMetronome() {
 
 $('#btn-start').addEventListener('click', () => (metro.running ? stopMetronome() : startMetronome()));
 
-// ---------- Info-Hinweis ----------
-const infoBtn = $('#btn-info');
-const infoPop = $('#accent-hint');
-function setInfo(open) {
-  infoPop.hidden = !open;
-  infoBtn.setAttribute('aria-expanded', String(open));
+// ---------- Info-Hinweise (ⓘ) ----------
+const infoButtons = [...document.querySelectorAll('.info-btn[data-target]')];
+function setInfo(btn, open) {
+  const pop = document.getElementById(btn.dataset.target);
+  pop.hidden = !open;
+  btn.setAttribute('aria-expanded', String(open));
 }
-infoBtn.addEventListener('click', (e) => { e.stopPropagation(); setInfo(infoPop.hidden); });
+infoButtons.forEach((btn) => btn.addEventListener('click', (e) => {
+  e.preventDefault(); // im Aufklapp-Titel: nicht auf-/zuklappen
+  e.stopPropagation();
+  const pop = document.getElementById(btn.dataset.target);
+  const open = pop.hidden;
+  infoButtons.forEach((b) => b !== btn && setInfo(b, false));
+  const details = btn.closest('details');
+  if (open && details && !details.open) details.open = true;
+  setInfo(btn, open);
+}));
 document.addEventListener('click', (e) => {
-  if (!infoPop.hidden && e.target !== infoBtn && !infoPop.contains(e.target)) setInfo(false);
+  infoButtons.forEach((btn) => {
+    const pop = document.getElementById(btn.dataset.target);
+    if (!pop.hidden && !pop.contains(e.target)) setInfo(btn, false);
+  });
 });
 
 // ---------- Tempo-Bedienung ----------
@@ -413,7 +425,10 @@ function updateProviderFields() {
   $('#claude-fields').hidden = gem;
 }
 
+let settingsSnapshot = null;
+
 function openSettings() {
+  if (!dlg.open) settingsSnapshot = JSON.stringify(settings);
   $('#set-lang').value = getLanguage();
   $('#set-theme').value = settings.theme;
   $('#set-flash').checked = settings.flash;
@@ -426,7 +441,23 @@ function openSettings() {
   if (!dlg.open) dlg.showModal();
 }
 $('#btn-settings').addEventListener('click', openSettings);
-dlg.addEventListener('close', () => chatUI.refresh());
+// Speichern übernimmt alle Änderungen, Abbrechen (oder Zurück-Taste) stellt den vorherigen Stand wieder her.
+dlg.addEventListener('close', () => {
+  if (dlg.returnValue === 'save') {
+    persist();
+    toast(t('saved'));
+  } else if (settingsSnapshot) {
+    const before = JSON.parse(settingsSnapshot);
+    Object.keys(settings).forEach((k) => delete settings[k]);
+    Object.assign(settings, before);
+    persist();
+    applyTheme();
+    applyLanguage();
+  }
+  settingsSnapshot = null;
+  dlg.returnValue = '';
+  chatUI.refresh();
+});
 
 $('#set-provider').addEventListener('change', (e) => { chatCfg().provider = e.target.value; persist(); updateProviderFields(); });
 $('#set-claude-key').addEventListener('change', (e) => { chatCfg().claudeKey = e.target.value.trim(); persist(); });
