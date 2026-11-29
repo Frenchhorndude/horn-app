@@ -11,7 +11,7 @@ export const GEMINI_DEFAULT_MODEL = 'gemini-flash-latest';
 export class ChatError extends Error {
   constructor(code, detail) {
     super(code);
-    this.code = code; // offline | nokey | badkey | limit | credit | overloaded | network | unknown
+    this.code = code; // offline | nokey | badkey | limit | credit | overloaded | network | model | timeout | blocked | unknown
     this.detail = detail;
   }
 }
@@ -87,6 +87,7 @@ async function errorFromResponse(res, provider) {
       return new ChatError('badkey', body);
     }
     if (res.status === 503) return new ChatError('overloaded', body);
+    if (res.status === 404) return new ChatError('model', body);
   }
   return new ChatError('unknown', `${res.status} ${body.slice(0, 300)}`);
 }
@@ -121,36 +122,74 @@ async function streamClaude({ apiKey, model, system, messages, signal, onText })
   if (streamError) throw streamError;
 }
 
+// Gemini 3 denkt ohne Vorgabe sehr gründlich ("high") und antwortet dann sehr spät.
+// Für einen Chat reicht "low" (von Google für Chat empfohlen).
+function wantsLowThinking(model) {
+  return /^gemini-(3|flash-latest|flash-lite-latest|pro-latest)/.test(model);
+}
+
 async function streamGemini({ apiKey, model, system, messages, signal, onText }) {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`;
+  const base = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`;
   const contents = messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] }));
-  let res;
-  try {
-    res = await fetch(url, {
-      method: 'POST',
-      signal,
-      headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
-      body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents }),
-    });
-  } catch (e) {
-    if (e.name === 'AbortError') throw e;
-    throw new ChatError('network', String(e));
+
+  const attempt = async ({ thinking, keyInQuery }) => {
+    const body = { systemInstruction: { parts: [{ text: system }] }, contents };
+    if (thinking) body.generationConfig = { thinkingConfig: { thinkingLevel: 'low' } };
+    const url = keyInQuery ? `${base}&key=${encodeURIComponent(apiKey)}` : base;
+    const headers = { 'content-type': 'application/json' };
+    if (!keyInQuery) headers['x-goog-api-key'] = apiKey;
+    try {
+      return await fetch(url, { method: 'POST', signal, headers, body: JSON.stringify(body) });
+    } catch (e) {
+      if (e.name === 'AbortError') throw e;
+      throw new ChatError('network', String(e));
+    }
+  };
+
+  let thinking = wantsLowThinking(model);
+  let keyInQuery = false;
+  let res = await attempt({ thinking, keyInQuery });
+  // Modell kennt die Denkstufe nicht → ohne Denkstufe erneut versuchen
+  if (res.status === 400 && thinking) {
+    const txt = (await res.clone().text()).toLowerCase();
+    if (txt.includes('think')) { thinking = false; res = await attempt({ thinking, keyInQuery }); }
+  }
+  // Neue Schlüssel (AQ.…) werden manchmal nur als URL-Parameter akzeptiert
+  if (res.status === 401 || res.status === 403) {
+    keyInQuery = true;
+    res = await attempt({ thinking, keyInQuery });
   }
   if (!res.ok) throw await errorFromResponse(res, 'gemini');
+
+  let got = false;
+  let finish = '';
+  let blocked = '';
   await readSSE(res, (data) => {
     try {
       const ev = JSON.parse(data);
-      const parts = ev.candidates?.[0]?.content?.parts || [];
-      for (const p of parts) if (p.text && !p.thought) onText(p.text);
-    } catch { /* unvollständige Zeile ignorieren */ }
+      if (ev.promptFeedback?.blockReason) blocked = ev.promptFeedback.blockReason;
+      const cand = ev.candidates?.[0];
+      if (cand?.finishReason) finish = cand.finishReason;
+      for (const p of cand?.content?.parts || []) {
+        if (p.text && !p.thought) { got = true; onText(p.text); }
+      }
+      if (ev.error) throw new ChatError('unknown', JSON.stringify(ev.error));
+    } catch (e) {
+      if (e instanceof ChatError) throw e;
+      /* unvollständige Zeile ignorieren */
+    }
   });
+  if (!got && (blocked || ['SAFETY', 'PROHIBITED_CONTENT', 'BLOCKLIST', 'RECITATION'].includes(finish))) {
+    throw new ChatError('blocked', blocked || finish);
+  }
+  if (!got) throw new ChatError('unknown', `empty response (${finish || 'no finishReason'})`);
 }
 
 // Fragt bei Google ab, welche Gemini-Modelle der Schlüssel nutzen kann (für die Auswahlliste).
 export async function listGeminiModels(apiKey) {
-  const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', {
-    headers: { 'x-goog-api-key': apiKey },
-  });
+  const url = 'https://generativelanguage.googleapis.com/v1beta/models?pageSize=200';
+  let res = await fetch(url, { headers: { 'x-goog-api-key': apiKey } });
+  if (res.status === 401 || res.status === 403) res = await fetch(`${url}&key=${encodeURIComponent(apiKey)}`);
   if (!res.ok) throw await errorFromResponse(res, 'gemini');
   const data = await res.json();
   return (data.models || [])
@@ -161,9 +200,33 @@ export async function listGeminiModels(apiKey) {
     .reverse();
 }
 
+// Zeitgrenzen: bis zum ersten Text höchstens 75 s, danach höchstens 45 s Pause zwischen Textstücken.
+const FIRST_TOKEN_MS = 75000;
+const IDLE_MS = 45000;
+
 export async function askAI({ provider, apiKey, model, system, messages, signal, onText }) {
   if (!navigator.onLine) throw new ChatError('offline');
   if (!apiKey) throw new ChatError('nokey');
-  const args = { apiKey, model, system, messages, signal, onText };
-  return provider === 'gemini' ? streamGemini(args) : streamClaude(args);
+
+  const inner = new AbortController();
+  let timedOut = false;
+  const onOuterAbort = () => inner.abort();
+  signal?.addEventListener('abort', onOuterAbort);
+  let timer = setTimeout(() => { timedOut = true; inner.abort(); }, FIRST_TOKEN_MS);
+  const wrappedOnText = (chunk) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => { timedOut = true; inner.abort(); }, IDLE_MS);
+    onText(chunk);
+  };
+
+  const args = { apiKey, model, system, messages, signal: inner.signal, onText: wrappedOnText };
+  try {
+    return await (provider === 'gemini' ? streamGemini(args) : streamClaude(args));
+  } catch (e) {
+    if (timedOut) throw new ChatError('timeout');
+    throw e;
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', onOuterAbort);
+  }
 }

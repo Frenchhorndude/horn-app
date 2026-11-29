@@ -199,6 +199,7 @@ export function initChatUI({ settings, persist, t, getLanguage, openSettings, se
     const map = {
       offline: 'errOffline', nokey: 'chatNoKey', badkey: 'errBadKey', limit: cfg().provider === 'gemini' ? 'errLimitGemini' : 'errLimit',
       credit: 'errCredit', overloaded: 'errOverloaded', network: 'errNetwork', unknown: 'errUnknown',
+      model: 'errModel', timeout: 'errTimeout', blocked: 'errBlocked',
     };
     return t(map[err.code] || 'errUnknown');
   }

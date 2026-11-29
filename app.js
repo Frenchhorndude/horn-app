@@ -4,7 +4,7 @@ import { initTunerUI } from './tuner-ui.js';
 import { initChatUI } from './chat-ui.js';
 import { CLAUDE_MODELS, GEMINI_DEFAULT_MODEL, listGeminiModels } from './chat.js';
 
-const APP_VERSION = '0.3.0';
+const APP_VERSION = '0.3.1';
 const STORE_KEY = 'hornapp.settings.v1';
 const PRESET_KEY = 'hornapp.presets.v1';
 
