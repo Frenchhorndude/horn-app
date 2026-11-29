@@ -31,8 +31,11 @@
 
     <!-- Metronom -->
     <section id="view-metronome" class="view">
-      <div id="beats" class="beats" aria-live="off"></div>
-      <p class="hint" data-i18n="accentHint"></p>
+      <div class="beats-row">
+        <div id="beats" class="beats" aria-live="off"></div>
+        <button id="btn-info" class="info-btn" type="button" aria-expanded="false" data-i18n-aria="info" aria-label="Info">i</button>
+      </div>
+      <p id="accent-hint" class="info-pop" data-i18n="accentHint" hidden></p>
 
       <div class="tempo">
         <button class="step" data-delta="-5">−5</button>
@@ -129,13 +132,7 @@
 
     <!-- Stimmgerät -->
     <section id="view-tuner" class="view" hidden>
-      <div id="tuner-start" class="tuner-start">
-        <p data-i18n="micExplain"></p>
-        <button id="btn-tuner-start" class="btn primary" data-i18n="tunerStart"></button>
-        <p id="tuner-error" class="tuner-error" hidden></p>
-      </div>
-
-      <div id="tuner-main" hidden>
+      <div id="tuner-main">
         <div class="tuner-head">
           <span id="tn-notation" class="pill"></span>
           <span id="tn-a4" class="pill"></span>
@@ -150,6 +147,9 @@
           <div id="tn-marker" class="gauge-marker"></div>
         </div>
         <div class="tuner-readout"><span id="tn-cents">±0</span> <span data-i18n="cent"></span> · <span id="tn-freq">–</span> Hz</div>
+        <button id="btn-tuner-toggle" class="btn primary tuner-toggle" data-i18n="tunerStart"></button>
+        <p id="tuner-mic-hint" class="hint small" data-i18n="micExplain"></p>
+        <p id="tuner-error" class="tuner-error" hidden></p>
         <p id="tn-hint" class="partial-hint" hidden></p>
         <div class="history-wrap">
           <div class="history-label" data-i18n="history"></div>

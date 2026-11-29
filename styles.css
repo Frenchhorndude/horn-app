@@ -109,6 +109,18 @@ main { flex: 1; padding: 0 16px; max-width: 640px; width: 100%; margin: 0 auto; 
 .beats.small .beat[data-level="3"] .dot { width: 22px; height: 22px; }
 .beats.small .beat[data-level="2"] .dot { width: 16px; height: 16px; }
 
+.beats-row { position: relative; padding: 0 40px; }
+.info-btn {
+  position: absolute; right: 0; top: 50%; transform: translateY(-50%);
+  width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--muted);
+  background: transparent; color: var(--muted); font-weight: 700; font-style: italic;
+  font-family: Georgia, serif; font-size: 1rem; cursor: pointer; padding: 0;
+}
+.info-btn[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
+.info-pop {
+  background: var(--surface); border-radius: 10px; padding: 10px 12px; margin: 6px 0 4px;
+  font-size: 0.88rem; color: var(--muted); text-align: center;
+}
 .hint { color: var(--muted); text-align: center; font-size: 0.85rem; margin: 4px 0 12px; }
 .hint.small { font-size: 0.78rem; }
 
@@ -126,7 +138,8 @@ main { flex: 1; padding: 0 16px; max-width: 640px; width: 100%; margin: 0 auto; 
 .tempo-display { text-align: center; }
 #bpm-input {
   width: 100%; text-align: center; border: none; background: transparent;
-  font-size: 4.2rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1;
+  font-size: clamp(3.4rem, 19vw, 4.8rem); font-weight: 700; font-variant-numeric: tabular-nums;
+  line-height: 1.2; height: auto; overflow: visible;
   -moz-appearance: textfield; appearance: textfield; padding: 0;
 }
 #bpm-input::-webkit-outer-spin-button, #bpm-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
@@ -226,7 +239,8 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.55); }
 .tuner-start { text-align: center; margin: 18vh auto 24px; max-width: 420px; }
 .tuner-start p { color: var(--muted); }
 .tuner-start .btn { width: 100%; margin-top: 12px; }
-.tuner-error { color: var(--danger) !important; font-size: 0.92rem; text-align: left; }
+.tuner-error { color: var(--danger); font-size: 0.92rem; }
+.tuner-toggle { width: 100%; margin: 4px 0 6px; }
 
 .tuner-head { display: flex; justify-content: center; gap: 8px; margin-top: 8px; }
 .pill { background: var(--surface-2); border-radius: 999px; padding: 4px 12px; font-size: 0.85rem; color: var(--muted); }

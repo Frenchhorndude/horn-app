@@ -2,7 +2,7 @@ import { t, setLanguage, getLanguage, applyTranslations, detectLanguage } from '
 import { Metronome, METERS, LEVEL, clampBpm, tempoName } from './metronome.js';
 import { initTunerUI } from './tuner-ui.js';
 
-const APP_VERSION = '0.2.0';
+const APP_VERSION = '0.2.1';
 const STORE_KEY = 'hornapp.settings.v1';
 const PRESET_KEY = 'hornapp.presets.v1';
 
@@ -217,6 +217,18 @@ function stopMetronome() {
 }
 
 $('#btn-start').addEventListener('click', () => (metro.running ? stopMetronome() : startMetronome()));
+
+// ---------- Info-Hinweis ----------
+const infoBtn = $('#btn-info');
+const infoPop = $('#accent-hint');
+function setInfo(open) {
+  infoPop.hidden = !open;
+  infoBtn.setAttribute('aria-expanded', String(open));
+}
+infoBtn.addEventListener('click', (e) => { e.stopPropagation(); setInfo(infoPop.hidden); });
+document.addEventListener('click', (e) => {
+  if (!infoPop.hidden && e.target !== infoBtn && !infoPop.contains(e.target)) setInfo(false);
+});
 
 // ---------- Tempo-Bedienung ----------
 document.querySelectorAll('.step').forEach((b) =>

@@ -206,8 +206,13 @@ export function initTunerUI({ settings, persist, t, getLanguage, onActiveChange 
     const el = $('#tuner-error');
     el.textContent = t(key);
     el.hidden = false;
-    $('#tuner-start').hidden = false;
-    $('#tuner-main').hidden = true;
+  }
+
+  function updateToggle() {
+    const btn = $('#btn-tuner-toggle');
+    btn.textContent = tuner.running ? t('tunerStop') : t('tunerStart');
+    btn.classList.toggle('running', tuner.running);
+    $('#tuner-mic-hint').hidden = tuner.running;
   }
 
   async function startMic() {
@@ -222,8 +227,7 @@ export function initTunerUI({ settings, persist, t, getLanguage, onActiveChange 
       cfg().micGranted = true;
       persist();
       $('#tuner-error').hidden = true;
-      $('#tuner-start').hidden = true;
-      $('#tuner-main').hidden = false;
+      updateToggle();
       onActiveChange?.(true);
     } catch (err) {
       cfg().micGranted = false;
@@ -236,15 +240,17 @@ export function initTunerUI({ settings, persist, t, getLanguage, onActiveChange 
 
   function stopMic() {
     tuner.stop();
+    lastSignal = 0;
+    showIdle();
+    updateToggle();
     onActiveChange?.(false);
   }
 
-  $('#btn-tuner-start').addEventListener('click', startMic);
+  $('#btn-tuner-toggle').addEventListener('click', () => (tuner.running ? stopMic() : startMic()));
 
+  // App im Hintergrund: Mikrofon aus. Beim Zurückkommen startet es nicht von selbst.
   document.addEventListener('visibilitychange', () => {
-    if (!visible) return;
-    if (document.hidden) stopMic();
-    else if (cfg().micGranted) startMic();
+    if (visible && document.hidden && tuner.running) stopMic();
   });
 
   // ---------- Referenzton ----------
@@ -335,8 +341,7 @@ export function initTunerUI({ settings, persist, t, getLanguage, onActiveChange 
   return {
     show() {
       visible = true;
-      if (cfg().micGranted) startMic();
-      else { $('#tuner-start').hidden = false; $('#tuner-main').hidden = true; }
+      updateToggle();
     },
     hide() {
       visible = false;
@@ -346,6 +351,7 @@ export function initTunerUI({ settings, persist, t, getLanguage, onActiveChange 
     },
     refreshLanguage() {
       syncControls();
+      updateToggle();
     },
     reload() {
       settings.tuner = { ...TUNER_DEFAULTS, ...(settings.tuner || {}) };
