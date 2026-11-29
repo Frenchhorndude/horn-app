@@ -1,6 +1,6 @@
 // Service Worker: macht die App offline nutzbar.
 // Bei jeder neuen Version die Nummer erhöhen, damit das Handy die neuen Dateien lädt.
-const CACHE = 'horn-app-v0.3.1';
+const CACHE = 'horn-app-v0.3.2';
 const FILES = [
   './',
   './index.html',

@@ -77,6 +77,7 @@ async function errorFromResponse(res, provider) {
   try { body = await res.text(); } catch { /* egal */ }
   const lower = body.toLowerCase();
   if (provider === 'claude') {
+    if (res.status === 500 || res.status === 502) return new ChatError('overloaded', body);
     if (res.status === 401 || res.status === 403) return new ChatError('badkey', body);
     if (res.status === 429) return new ChatError('limit', body);
     if (res.status === 529 || res.status === 503) return new ChatError('overloaded', body);
@@ -86,7 +87,7 @@ async function errorFromResponse(res, provider) {
     if (lower.includes('api_key_invalid') || lower.includes('api key not valid') || res.status === 401 || res.status === 403) {
       return new ChatError('badkey', body);
     }
-    if (res.status === 503) return new ChatError('overloaded', body);
+    if (res.status === 503 || res.status === 500 || res.status === 502) return new ChatError('overloaded', body);
     if (res.status === 404) return new ChatError('model', body);
   }
   return new ChatError('unknown', `${res.status} ${body.slice(0, 300)}`);
@@ -203,6 +204,15 @@ export async function listGeminiModels(apiKey) {
 // Zeitgrenzen: bis zum ersten Text höchstens 75 s, danach höchstens 45 s Pause zwischen Textstücken.
 const FIRST_TOKEN_MS = 75000;
 const IDLE_MS = 45000;
+// Bei Überlastung automatisch nachfassen (nur solange noch kein Text kam)
+const RETRY_DELAYS = [2000, 5000];
+
+function wait(ms, signal) {
+  return new Promise((resolve, reject) => {
+    const t = setTimeout(resolve, ms);
+    signal?.addEventListener('abort', () => { clearTimeout(t); reject(new DOMException('Aborted', 'AbortError')); }, { once: true });
+  });
+}
 
 export async function askAI({ provider, apiKey, model, system, messages, signal, onText }) {
   if (!navigator.onLine) throw new ChatError('offline');
@@ -219,9 +229,21 @@ export async function askAI({ provider, apiKey, model, system, messages, signal,
     onText(chunk);
   };
 
-  const args = { apiKey, model, system, messages, signal: inner.signal, onText: wrappedOnText };
+  let started = false;
+  const args = { apiKey, model, system, messages, signal: inner.signal, onText: (c) => { started = true; wrappedOnText(c); } };
+  const run = () => (provider === 'gemini' ? streamGemini(args) : streamClaude(args));
   try {
-    return await (provider === 'gemini' ? streamGemini(args) : streamClaude(args));
+    for (let i = 0; ; i++) {
+      try {
+        return await run();
+      } catch (e) {
+        if (e instanceof ChatError && e.code === 'overloaded' && !started && i < RETRY_DELAYS.length) {
+          await wait(RETRY_DELAYS[i], inner.signal);
+          continue;
+        }
+        throw e;
+      }
+    }
   } catch (e) {
     if (timedOut) throw new ChatError('timeout');
     throw e;
