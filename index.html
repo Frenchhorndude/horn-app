@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Horn-Übe-App</title>
+  <meta name="description" content="Übe-Begleiter fürs Horn: Metronom, Stimmgerät und Hilfe-Chat.">
+  <meta name="theme-color" content="#1b1f24">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="flash" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <h1 data-i18n="appTitle">Horn-Übe-App</h1>
+    <button id="btn-settings" class="icon-btn" data-i18n-aria="settings" aria-label="Einstellungen">
+      <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3h-4l-.3 2.9a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.6 7.6 0 0 0 1.7 1L11 21h4l.3-2.9a7.6 7.6 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5A3.5 3.5 0 1 1 13 8.5a3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>
+    </button>
+  </header>
+
+  <main>
+    <!-- Hilfe (Schritt 3) -->
+    <section id="view-help" class="view" hidden>
+      <div class="placeholder">
+        <p data-i18n="comingHelp"></p>
+      </div>
+    </section>
+
+    <!-- Metronom -->
+    <section id="view-metronome" class="view">
+      <div id="beats" class="beats" aria-live="off"></div>
+      <p class="hint" data-i18n="accentHint"></p>
+
+      <div class="tempo">
+        <button class="step" data-delta="-5">−5</button>
+        <button class="step" data-delta="-1">−1</button>
+        <div class="tempo-display">
+          <input id="bpm-input" type="number" inputmode="numeric" min="20" max="300" value="100" aria-label="BPM">
+          <div class="tempo-sub"><span id="note-symbol">♩</span> = <span data-i18n="bpm">BPM</span> · <span id="tempo-name">Andante</span></div>
+        </div>
+        <button class="step" data-delta="1">+1</button>
+        <button class="step" data-delta="5">+5</button>
+      </div>
+      <input id="bpm-slider" class="slider big" type="range" min="20" max="300" value="100" aria-label="BPM">
+
+      <div class="actions">
+        <button id="btn-tap" class="btn secondary" data-i18n="tap">Tap</button>
+        <button id="btn-start" class="btn primary" data-i18n="start">Start</button>
+      </div>
+
+      <div id="status" class="status">
+        <span id="timer">0:00</span>
+        <span id="status-text"></span>
+      </div>
+
+      <div class="grid">
+        <label><span data-i18n="meter"></span>
+          <select id="sel-meter"></select>
+        </label>
+        <label><span data-i18n="subdivision"></span>
+          <select id="sel-sub">
+            <option value="none" data-i18n="subNone"></option>
+            <option value="eighth" data-i18n="subEighth"></option>
+            <option value="triplet" data-i18n="subTriplet"></option>
+            <option value="sixteenth" data-i18n="subSixteenth"></option>
+            <option value="swing" data-i18n="subSwing"></option>
+          </select>
+        </label>
+        <label><span data-i18n="sound"></span>
+          <select id="sel-sound">
+            <option value="click" data-i18n="soundClick"></option>
+            <option value="wood" data-i18n="soundWood"></option>
+            <option value="beep" data-i18n="soundBeep"></option>
+            <option value="cowbell" data-i18n="soundCowbell"></option>
+          </select>
+        </label>
+        <label><span data-i18n="volume"></span>
+          <input id="rng-volume" class="slider" type="range" min="0" max="100" value="80">
+        </label>
+        <label class="wide"><span data-i18n="subVolume"></span>
+          <input id="rng-subvolume" class="slider" type="range" min="0" max="100" value="50">
+        </label>
+      </div>
+
+      <details class="panel">
+        <summary data-i18n="practice"></summary>
+
+        <fieldset>
+          <label class="check"><input id="chk-trainer" type="checkbox"> <span data-i18n="trainer"></span></label>
+          <div class="grid four">
+            <label><span data-i18n="trainerFrom"></span><input id="tr-from" type="number" inputmode="numeric" min="20" max="300" value="60"></label>
+            <label><span data-i18n="trainerTo"></span><input id="tr-to" type="number" inputmode="numeric" min="20" max="300" value="100"></label>
+            <label><span data-i18n="trainerStep"></span><input id="tr-step" type="number" inputmode="numeric" min="1" max="50" value="4"></label>
+            <label><span data-i18n="trainerEvery"></span><input id="tr-every" type="number" inputmode="numeric" min="1" max="64" value="4"></label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <label class="check"><input id="chk-gap" type="checkbox"> <span data-i18n="gap"></span></label>
+          <div class="grid">
+            <label><span data-i18n="gapPlay"></span><input id="gap-play" type="number" inputmode="numeric" min="1" max="32" value="2"></label>
+            <label><span data-i18n="gapMute"></span><input id="gap-mute" type="number" inputmode="numeric" min="1" max="32" value="2"></label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <label class="check"><input id="chk-countin" type="checkbox"> <span data-i18n="countIn"></span></label>
+        </fieldset>
+
+        <fieldset>
+          <label><span data-i18n="timerStop"></span><input id="timer-stop" type="number" inputmode="numeric" min="0" max="180" value="0"></label>
+        </fieldset>
+      </details>
+
+      <details class="panel">
+        <summary data-i18n="presets"></summary>
+        <div class="preset-new">
+          <input id="preset-name" type="text" maxlength="40" data-i18n-placeholder="presetName">
+          <button id="btn-preset-save" class="btn secondary small" data-i18n="presetSave"></button>
+        </div>
+        <ul id="preset-list" class="preset-list"></ul>
+      </details>
+
+      <p class="hint small" data-i18n="backgroundHint"></p>
+    </section>
+
+    <!-- Stimmgerät (Schritt 2) -->
+    <section id="view-tuner" class="view" hidden>
+      <div class="placeholder">
+        <p data-i18n="comingTuner"></p>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabbar">
+    <button data-view="help"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 4h16v12H7l-3 3zm2 2v8.2L6.2 14H18V6z"/></svg><span data-i18n="tabHelp"></span></button>
+    <button data-view="metronome" class="active"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10 2h4l5 20H5zm1.4 2-1.9 8.6L15.6 5zM16 7.6 9.1 14.5 7.7 20h8.6z"/></svg><span data-i18n="tabMetronome"></span></button>
+    <button data-view="tuner"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 4a10 10 0 0 0-10 10h2a8 8 0 0 1 16 0h2A10 10 0 0 0 12 4zm-1 4v7.3a2 2 0 1 0 2 0V8z"/></svg><span data-i18n="tabTuner"></span></button>
+  </nav>
+
+  <dialog id="dlg-settings">
+    <form method="dialog" class="settings">
+      <h2 data-i18n="settings"></h2>
+      <label><span data-i18n="language"></span>
+        <select id="set-lang">
+          <option value="de">Deutsch</option>
+          <option value="en">English</option>
+        </select>
+      </label>
+      <label><span data-i18n="theme"></span>
+        <select id="set-theme">
+          <option value="system" data-i18n="themeSystem"></option>
+          <option value="light" data-i18n="themeLight"></option>
+          <option value="dark" data-i18n="themeDark"></option>
+        </select>
+      </label>
+      <h3 data-i18n="metronomeDefaults"></h3>
+      <label class="check"><input id="set-flash" type="checkbox"> <span data-i18n="flash"></span></label>
+      <h3 data-i18n="data"></h3>
+      <div class="row">
+        <button type="button" id="btn-export" class="btn secondary small" data-i18n="exportSettings"></button>
+        <button type="button" id="btn-import" class="btn secondary small" data-i18n="importSettings"></button>
+        <input id="file-import" type="file" accept="application/json,.json" hidden>
+      </div>
+      <p class="hint small" data-i18n="installHint"></p>
+      <p class="hint small"><span data-i18n="version"></span> <span id="app-version"></span></p>
+      <button class="btn primary" value="close" data-i18n="close"></button>
+    </form>
+  </dialog>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
